@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Three.js Scene</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a1a;
+            color: #fff;
+            overflow: hidden;
+        }
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 100vh;
+        }
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.6;
+            max-width: 300px;
+        }
+        #info h2 {
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        #info p {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h2>Interactive Scene</h2>
+        <p>Drag to rotate</p>
+        <p>Scroll to zoom</p>
+        <p>Click spheres to change color</p>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@r160/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@r160/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // Scene setup
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0a0a);
+
+        const camera = new THREE.PerspectiveCamera(
+            75,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            1000
+        );
+        camera.position.set(0, 2, 8);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(5, 10, 7);
+        scene.add(directionalLight);
+
+        // OrbitControls
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.minDistance = 2;
+        controls.maxDistance = 20;
+        controls.autoRotate = false;
+
+        // Sphere colors
+        const sphereColors = [0xff6b6b, 0x4ecdc4, 0xffe66d, 0xa8e6cf, 0xff8b94];
+
+        // Create spheres
+        const spheres = [];
+        const sphereGeometry = new THREE.SphereGeometry(0.5, 32, 32);
+
+        for (let i = 0; i < 5; i++) {
+            const angle = (i / 5) * Math.PI * 2;
+            const x = Math.cos(angle) * 3;
+            const z = Math.sin(angle) * 3;
+            const y = Math.sin(i) * 0.5;
+
+            const material = new THREE.MeshPhongMaterial({
+                color: sphereColors[i],
+                shininess: 100
+            });
+            const sphere = new THREE.Mesh(sphereGeometry, material);
+            sphere.position.set(x, y, z);
+            sphere.userData = {
+                originalColor: sphereColors[i]
+            };
+            scene.add(sphere);
+            spheres.push(sphere);
+        }
+
+        // Raycaster for click detection
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        // Click handler
+        function onMouseClick(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(spheres);
+
+            if (intersects.length > 0) {
+                const sphere = intersects[0].object;
+
+                // Change color randomly
+                const randomColor = Math.floor(Math.random() * 0xffffff);
+                sphere.material.color.setHex(randomColor);
+                sphere.userData.originalColor = randomColor;
+
+                // Scale animation with setTimeout
+                const originalScale = new THREE.Vector3(1, 1, 1);
+                sphere.scale.multiplyScalar(1.2);
+                setTimeout(() => {
+                    sphere.scale.copy(originalScale);
+                }, 200);
+            }
+        }
+
+        // Mouse move for cursor style
+        function onMouseMove(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(spheres);
+
+            if (intersects.length > 0) {
+                renderer.domElement.style.cursor = 'grab';
+            } else {
+                renderer.domElement.style.cursor = 'default';
+            }
+        }
+
+        // Window resize handler
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Cleanup on unload
+        function onBeforeUnload() {
+            renderer.dispose();
+            sphereGeometry.dispose();
+            spheres.forEach(sphere => {
+                sphere.material.dispose();
+            });
+        }
+
+        // Event listeners
+        window.addEventListener('click', onMouseClick);
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('resize', onWindowResize);
+        window.addEventListener('beforeunload', onBeforeUnload);
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Update spheres
+            spheres.forEach((sphere, i) => {
+                // Floating animation
+                sphere.position.y = Math.sin(Date.now() * 0.001 + i) * 0.5;
+
+                // Rotation animation
+                sphere.rotation.y += 0.01;
+            });
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
