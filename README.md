@@ -13,6 +13,7 @@ A lightweight 3D development assistant skill that helps developers quickly gener
 
 1. Clone this repository to your Claude Code skills directory:
 ```bash
+# TODO: Update this URL after creating the GitHub repository
 git clone https://github.com/aipmAndy/3d-dev-skill.git ~/.openclaw/skills/3d-dev-skill
 ```
 
