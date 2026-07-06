@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physics Demo - Cannon.js + Three.js</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            display: block;
+        }
+        #instructions {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 15px;
+            border-radius: 8px;
+            max-width: 300px;
+        }
+        #instructions h3 {
+            margin-top: 0;
+            color: #4CAF50;
+        }
+        #instructions kbd {
+            background: #333;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+        #stats {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="instructions">
+        <h3>🎮 Physics Playground</h3>
+        <p><kbd>Click</kbd> to shoot spheres</p>
+        <p><kbd>Space</kbd> to drop a box</p>
+        <p><kbd>R</kbd> to reset scene</p>
+    </div>
+
+    <div id="stats">
+        Objects: <span id="objCount">0</span><br>
+        FPS: <span id="fps">--</span>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // Three.js setup
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB);
+        scene.fog = new THREE.Fog(0x87CEEB, 0, 500);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 10, 30);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        // Controls
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+        scene.add(ambientLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(10, 20, 10);
+        directionalLight.castShadow = true;
+        directionalLight.shadow.camera.left = -20;
+        directionalLight.shadow.camera.right = 20;
+        directionalLight.shadow.camera.top = 20;
+        directionalLight.shadow.camera.bottom = -20;
+        directionalLight.shadow.mapSize.width = 2048;
+        directionalLight.shadow.mapSize.height = 2048;
+        scene.add(directionalLight);
+
+        // Cannon.js physics world
+        const world = new CANNON.World();
+        world.gravity.set(0, -9.82, 0);
+        world.broadphase = new CANNON.NaiveBroadphase();
+        world.solver.iterations = 10;
+
+        // Materials
+        const groundMaterial = new CANNON.Material('ground');
+        const objectMaterial = new CANNON.Material('object');
+        const contactMaterial = new CANNON.ContactMaterial(groundMaterial, objectMaterial, {
+            friction: 0.4,
+            restitution: 0.6
+        });
+        world.addContactMaterial(contactMaterial);
+
+        // Ground
+        const groundGeometry = new THREE.PlaneGeometry(50, 50);
+        const groundMesh = new THREE.Mesh(
+            groundGeometry,
+            new THREE.MeshStandardMaterial({
+                color: 0x228B22,
+                roughness: 0.8,
+                metalness: 0.2
+            })
+        );
+        groundMesh.rotation.x = -Math.PI / 2;
+        groundMesh.receiveShadow = true;
+        scene.add(groundMesh);
+
+        const groundShape = new CANNON.Plane();
+        const groundBody = new CANNON.Body({ mass: 0, material: groundMaterial });
+        groundBody.addShape(groundShape);
+        groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+        world.addBody(groundBody);
+
+        // Grid helper
+        const gridHelper = new THREE.GridHelper(50, 50, 0x000000, 0x000000);
+        gridHelper.material.opacity = 0.2;
+        gridHelper.material.transparent = true;
+        scene.add(gridHelper);
+
+        // Object tracking
+        const objects = [];
+        const meshes = [];
+        const bodies = [];
+
+        // Create tower of boxes
+        function createTower() {
+            const boxSize = 2;
+            const levels = 5;
+            const boxesPerLevel = 3;
+
+            for (let level = 0; level < levels; level++) {
+                for (let i = 0; i < boxesPerLevel; i++) {
+                    const x = (i - (boxesPerLevel - 1) / 2) * (boxSize + 0.1);
+                    const y = level * (boxSize + 0.1) + boxSize / 2;
+                    const z = 0;
+
+                    createBox(x, y, z, boxSize);
+                }
+            }
+        }
+
+        // Create a box
+        function createBox(x, y, z, size = 2) {
+            const geometry = new THREE.BoxGeometry(size, size, size);
+            const material = new THREE.MeshStandardMaterial({
+                color: Math.random() * 0xffffff,
+                roughness: 0.5,
+                metalness: 0.3
+            });
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.set(x, y, z);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+
+            const shape = new CANNON.Box(new CANNON.Vec3(size/2, size/2, size/2));
+            const body = new CANNON.Body({ mass: 5, material: objectMaterial });
+            body.addShape(shape);
+            body.position.set(x, y, z);
+            world.addBody(body);
+
+            meshes.push(mesh);
+            bodies.push(body);
+            objects.push({ mesh, body });
+
+            updateObjectCount();
+        }
+
+        // Shoot a sphere
+        function shootSphere() {
+            const radius = 0.5;
+            const geometry = new THREE.SphereGeometry(radius, 16, 16);
+            const material = new THREE.MeshStandardMaterial({
+                color: 0xff4444,
+                roughness: 0.3,
+                metalness: 0.7,
+                emissive: 0x880000
+            });
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.castShadow = true;
+            scene.add(mesh);
+
+            const shape = new CANNON.Sphere(radius);
+            const body = new CANNON.Body({ mass: 2, material: objectMaterial });
+            body.addShape(shape);
+
+            // Position at camera
+            body.position.copy(camera.position);
+
+            // Shoot in camera direction
+            const direction = new THREE.Vector3();
+            camera.getWorldDirection(direction);
+            const velocity = direction.multiplyScalar(30);
+            body.velocity.set(velocity.x, velocity.y, velocity.z);
+
+            world.addBody(body);
+
+            meshes.push(mesh);
+            bodies.push(body);
+            objects.push({ mesh, body });
+
+            updateObjectCount();
+
+            // Remove old spheres to prevent memory leak
+            if (objects.length > 50) {
+                const removed = objects.shift();
+                scene.remove(removed.mesh);
+                world.remove(removed.body);
+                meshes.shift();
+                bodies.shift();
+            }
+        }
+
+        // Reset scene
+        function resetScene() {
+            objects.forEach(obj => {
+                scene.remove(obj.mesh);
+                world.remove(obj.body);
+            });
+            objects.length = 0;
+            meshes.length = 0;
+            bodies.length = 0;
+            createTower();
+        }
+
+        // Update object count
+        function updateObjectCount() {
+            document.getElementById('objCount').textContent = objects.length;
+        }
+
+        // Event listeners
+        window.addEventListener('click', shootSphere);
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                createBox(
+                    (Math.random() - 0.5) * 10,
+                    15,
+                    (Math.random() - 0.5) * 10,
+                    Math.random() * 2 + 1
+                );
+            } else if (e.code === 'KeyR') {
+                resetScene();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // FPS counter
+        let lastTime = performance.now();
+        let frames = 0;
+        function updateFPS() {
+            frames++;
+            const currentTime = performance.now();
+            if (currentTime >= lastTime + 1000) {
+                document.getElementById('fps').textContent = frames;
+                frames = 0;
+                lastTime = currentTime;
+            }
+        }
+
+        // Animation loop
+        const timeStep = 1 / 60;
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Update physics
+            world.step(timeStep);
+
+            // Sync meshes with physics bodies
+            objects.forEach(obj => {
+                obj.mesh.position.copy(obj.body.position);
+                obj.mesh.quaternion.copy(obj.body.quaternion);
+            });
+
+            controls.update();
+            renderer.render(scene, camera);
+            updateFPS();
+        }
+
+        // Initialize
+        createTower();
+        animate();
+    </script>
+</body>
+</html>

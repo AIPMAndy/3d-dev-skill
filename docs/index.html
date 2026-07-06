@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Dev Skill - AI-Powered 3D Development for Claude Code</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 60px;
+        }
+
+        h1 {
+            font-size: 3.5em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .tagline {
+            font-size: 1.5em;
+            opacity: 0.95;
+            margin-bottom: 30px;
+        }
+
+        .cta-buttons {
+            margin-top: 30px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 15px 40px;
+            margin: 10px;
+            background: white;
+            color: #667eea;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1.1em;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: white;
+            border: 2px solid white;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            margin: 40px 0;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            text-align: center;
+            color: white;
+        }
+
+        .stat-number {
+            font-size: 3em;
+            font-weight: bold;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .demos {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            color: #667eea;
+            text-align: center;
+        }
+
+        .demo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .demo-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+
+        .demo-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .demo-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .demo-title {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .demo-desc {
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .demo-link {
+            display: inline-block;
+            padding: 10px 25px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 25px;
+            font-weight: 600;
+            transition: background 0.2s;
+        }
+
+        .demo-link:hover {
+            background: #764ba2;
+        }
+
+        .features {
+            margin-top: 60px;
+            color: white;
+            text-align: center;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .feature-item {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .feature-item h3 {
+            font-size: 1.5em;
+            margin-bottom: 15px;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 60px;
+            padding: 30px;
+            color: white;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎨 3D Dev Skill</h1>
+            <p class="tagline">AI-Powered 3D Development for Claude Code</p>
+            <p style="font-size: 1.2em; opacity: 0.9;">Generate Three.js scenes from natural language in 30 seconds</p>
+
+            <div class="stats">
+                <div class="stat">
+                    <span class="stat-number">240×</span>
+                    <span class="stat-label">Faster Development</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number">30s</span>
+                    <span class="stat-label">Scene Generation</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number">5+</span>
+                    <span class="stat-label">Demo Templates</span>
+                </div>
+            </div>
+
+            <div class="cta-buttons">
+                <a href="https://github.com/AIPMAndy/3d-dev-skill" class="btn">View on GitHub</a>
+                <a href="https://github.com/AIPMAndy/3d-dev-skill#installation" class="btn btn-secondary">Get Started</a>
+            </div>
+        </header>
+
+        <section class="demos">
+            <h2>🚀 Live Demos</h2>
+            <p style="text-align: center; color: #666; font-size: 1.1em; margin-bottom: 20px;">
+                Explore interactive examples showcasing the power of AI-generated 3D graphics
+            </p>
+
+            <div class="demo-grid">
+                <div class="demo-card">
+                    <div class="demo-icon">✨</div>
+                    <div class="demo-title">Particle System</div>
+                    <p class="demo-desc">10,000 animated particles with real-time FPS monitoring</p>
+                    <a href="particle-system.html" class="demo-link">Launch Demo →</a>
+                </div>
+
+                <div class="demo-card">
+                    <div class="demo-icon">⚛️</div>
+                    <div class="demo-title">Physics Engine</div>
+                    <p class="demo-desc">Interactive Cannon.js physics with click-to-shoot mechanics</p>
+                    <a href="physics-demo.html" class="demo-link">Launch Demo →</a>
+                </div>
+
+                <div class="demo-card">
+                    <div class="demo-icon">🌊</div>
+                    <div class="demo-title">Custom Shaders</div>
+                    <p class="demo-desc">GLSL water ripple effect with mouse interaction</p>
+                    <a href="shader-effects.html" class="demo-link">Launch Demo →</a>
+                </div>
+
+                <div class="demo-card">
+                    <div class="demo-icon">💎</div>
+                    <div class="demo-title">Post-Processing</div>
+                    <p class="demo-desc">UnrealBloom effects with live parameter controls</p>
+                    <a href="post-processing.html" class="demo-link">Launch Demo →</a>
+                </div>
+
+                <div class="demo-card">
+                    <div class="demo-icon">🎮</div>
+                    <div class="demo-title">GLTF Viewer</div>
+                    <p class="demo-desc">Production-ready 3D model loader with Draco compression</p>
+                    <a href="gltf-viewer.html" class="demo-link">Launch Demo →</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="features">
+            <h2 style="color: white;">✨ Key Features</h2>
+            <div class="feature-grid">
+                <div class="feature-item">
+                    <h3>🚀 Lightning Fast</h3>
+                    <p>Generate complete 3D scenes in 30 seconds instead of spending hours coding</p>
+                </div>
+                <div class="feature-item">
+                    <h3>🧠 AI-Powered</h3>
+                    <p>Natural language descriptions automatically convert to production-ready code</p>
+                </div>
+                <div class="feature-item">
+                    <h3>🎨 Beautiful Templates</h3>
+                    <p>Pre-built demos covering particles, physics, shaders, and more</p>
+                </div>
+                <div class="feature-item">
+                    <h3>📚 Best Practices</h3>
+                    <p>Built-in optimization tips and industry-standard patterns</p>
+                </div>
+                <div class="feature-item">
+                    <h3>🔧 Fully Customizable</h3>
+                    <p>Generated code is clean, readable, and easy to modify</p>
+                </div>
+                <div class="feature-item">
+                    <h3>⚡ Zero Config</h3>
+                    <p>Works out of the box with Claude Code - no setup required</p>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <p style="font-size: 1.2em; margin-bottom: 10px;">Ready to revolutionize your 3D development workflow?</p>
+            <a href="https://github.com/AIPMAndy/3d-dev-skill" class="btn" style="margin-top: 20px;">Get Started Now →</a>
+            <p style="margin-top: 30px; font-size: 0.9em;">
+                Made with ❤️ for the Claude Code community |
+                <a href="https://github.com/AIPMAndy/3d-dev-skill/blob/main/LICENSE" style="color: white;">MIT License</a>
+            </p>
+        </footer>
+    </div>
+</body>
+</html>
