@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GLTF Model Viewer</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        canvas {
+            display: block;
+        }
+        #controls {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 300px;
+        }
+        #controls h3 {
+            margin-top: 0;
+            color: #667eea;
+        }
+        .control-group {
+            margin: 15px 0;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        input[type="range"] {
+            width: 100%;
+        }
+        input[type="file"] {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            background: #333;
+            border: 1px solid #555;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+        }
+        input[type="file"]::-webkit-file-upload-button {
+            background: #667eea;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            color: white;
+            cursor: pointer;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px 5px 5px 0;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+        button.active {
+            background: #48bb78;
+        }
+        .value {
+            color: #667eea;
+            font-weight: bold;
+        }
+        #stats {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-family: monospace;
+        }
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+        }
+        .spinner {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">
+        <div class="spinner"></div>
+        <div id="loadingText">Loading model...</div>
+    </div>
+
+    <div id="controls">
+        <h3>🎨 GLTF Model Viewer</h3>
+
+        <div class="control-group">
+            <label>Load Model:</label>
+            <input type="file" id="fileInput" accept=".gltf,.glb">
+            <button id="loadDefault">Load Demo Model</button>
+        </div>
+
+        <div class="control-group">
+            <label>Rotation Speed: <span class="value" id="rotSpeedValue">1.0</span></label>
+            <input type="range" id="rotSpeed" min="0" max="3" step="0.1" value="1.0">
+        </div>
+
+        <div class="control-group">
+            <label>Environment:</label>
+            <button id="envStudio" class="active">Studio</button>
+            <button id="envOutdoor">Outdoor</button>
+            <button id="envNight">Night</button>
+        </div>
+
+        <div class="control-group">
+            <label>Display:</label>
+            <button id="toggleWireframe">Wireframe</button>
+            <button id="toggleGrid">Grid</button>
+            <button id="toggleAxes">Axes</button>
+        </div>
+
+        <div class="control-group">
+            <button id="resetCamera">Reset Camera</button>
+            <button id="autoRotate">Auto Rotate</button>
+        </div>
+    </div>
+
+    <div id="stats">
+        <div>Vertices: <span id="vertices">0</span></div>
+        <div>Triangles: <span id="triangles">0</span></div>
+        <div>Materials: <span id="materials">0</span></div>
+        <div>Textures: <span id="textures">0</span></div>
+        <div>FPS: <span id="fps">--</span></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+
+    <script>
+        // Scene setup
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x2a2a2a);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(5, 3, 5);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1;
+        document.body.appendChild(renderer.domElement);
+
+        // Controls
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.minDistance = 1;
+        controls.maxDistance = 50;
+
+        // Lighting - Studio setup
+        function setupStudioLighting() {
+            scene.children = scene.children.filter(child =>
+                !(child instanceof THREE.Light)
+            );
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+            scene.add(ambientLight);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            keyLight.position.set(5, 10, 5);
+            keyLight.castShadow = true;
+            scene.add(keyLight);
+
+            const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
+            fillLight.position.set(-5, 5, -5);
+            scene.add(fillLight);
+
+            const rimLight = new THREE.DirectionalLight(0xffffff, 0.5);
+            rimLight.position.set(0, 5, -10);
+            scene.add(rimLight);
+        }
+
+        setupStudioLighting();
+
+        // Ground
+        const groundGeometry = new THREE.PlaneGeometry(20, 20);
+        const groundMaterial = new THREE.ShadowMaterial({ opacity: 0.3 });
+        const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Grid
+        const gridHelper = new THREE.GridHelper(20, 20, 0x888888, 0x444444);
+        scene.add(gridHelper);
+
+        // Axes
+        const axesHelper = new THREE.AxesHelper(5);
+        scene.add(axesHelper);
+
+        // Model loading
+        const loader = new THREE.GLTFLoader();
+
+        // Optional: Add Draco compression support
+        const dracoLoader = new THREE.DRACOLoader();
+        dracoLoader.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
+        loader.setDRACOLoader(dracoLoader);
+
+        let currentModel = null;
+        let rotationSpeed = 1.0;
+        let autoRotateEnabled = false;
+
+        function loadModel(url) {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('loadingText').textContent = 'Loading model...';
+
+            loader.load(
+                url,
+                (gltf) => {
+                    // Remove previous model
+                    if (currentModel) {
+                        scene.remove(currentModel);
+                    }
+
+                    currentModel = gltf.scene;
+                    scene.add(currentModel);
+
+                    // Enable shadows
+                    currentModel.traverse((node) => {
+                        if (node.isMesh) {
+                            node.castShadow = true;
+                            node.receiveShadow = true;
+                        }
+                    });
+
+                    // Center and scale model
+                    const box = new THREE.Box3().setFromObject(currentModel);
+                    const center = box.getCenter(new THREE.Vector3());
+                    const size = box.getSize(new THREE.Vector3());
+
+                    const maxDim = Math.max(size.x, size.y, size.z);
+                    const scale = 3 / maxDim;
+                    currentModel.scale.multiplyScalar(scale);
+
+                    box.setFromObject(currentModel);
+                    box.getCenter(center);
+                    currentModel.position.sub(center);
+                    currentModel.position.y += size.y * scale / 2;
+
+                    // Update stats
+                    updateStats(gltf);
+
+                    document.getElementById('loading').style.display = 'none';
+                    console.log('Model loaded successfully');
+                },
+                (progress) => {
+                    const percent = (progress.loaded / progress.total * 100).toFixed(0);
+                    document.getElementById('loadingText').textContent = `Loading... ${percent}%`;
+                },
+                (error) => {
+                    console.error('Error loading model:', error);
+                    document.getElementById('loadingText').textContent = 'Error loading model';
+                    setTimeout(() => {
+                        document.getElementById('loading').style.display = 'none';
+                    }, 2000);
+                }
+            );
+        }
+
+        function updateStats(gltf) {
+            let vertices = 0;
+            let triangles = 0;
+            const materials = new Set();
+            const textures = new Set();
+
+            gltf.scene.traverse((node) => {
+                if (node.isMesh) {
+                    if (node.geometry) {
+                        vertices += node.geometry.attributes.position.count;
+                        if (node.geometry.index) {
+                            triangles += node.geometry.index.count / 3;
+                        }
+                    }
+                    if (node.material) {
+                        materials.add(node.material.uuid);
+                        if (node.material.map) textures.add(node.material.map.uuid);
+                        if (node.material.normalMap) textures.add(node.material.normalMap.uuid);
+                        if (node.material.roughnessMap) textures.add(node.material.roughnessMap.uuid);
+                    }
+                }
+            });
+
+            document.getElementById('vertices').textContent = vertices.toLocaleString();
+            document.getElementById('triangles').textContent = Math.floor(triangles).toLocaleString();
+            document.getElementById('materials').textContent = materials.size;
+            document.getElementById('textures').textContent = textures.size;
+        }
+
+        // File input
+        document.getElementById('fileInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                loadModel(url);
+            }
+        });
+
+        // Load demo model (placeholder - replace with actual model URL)
+        document.getElementById('loadDefault').addEventListener('click', () => {
+            // Example: Load a sample model from Three.js examples
+            loadModel('https://threejs.org/examples/models/gltf/DamagedHelmet/glTF/DamagedHelmet.gltf');
+        });
+
+        // Controls
+        document.getElementById('rotSpeed').addEventListener('input', (e) => {
+            rotationSpeed = parseFloat(e.target.value);
+            document.getElementById('rotSpeedValue').textContent = e.target.value;
+        });
+
+        document.getElementById('toggleWireframe').addEventListener('click', (e) => {
+            if (currentModel) {
+                currentModel.traverse((node) => {
+                    if (node.isMesh) {
+                        node.material.wireframe = !node.material.wireframe;
+                    }
+                });
+                e.target.classList.toggle('active');
+            }
+        });
+
+        document.getElementById('toggleGrid').addEventListener('click', (e) => {
+            gridHelper.visible = !gridHelper.visible;
+            e.target.classList.toggle('active');
+        });
+
+        document.getElementById('toggleAxes').addEventListener('click', (e) => {
+            axesHelper.visible = !axesHelper.visible;
+            e.target.classList.toggle('active');
+        });
+
+        document.getElementById('resetCamera').addEventListener('click', () => {
+            camera.position.set(5, 3, 5);
+            controls.reset();
+        });
+
+        document.getElementById('autoRotate').addEventListener('click', (e) => {
+            autoRotateEnabled = !autoRotateEnabled;
+            e.target.classList.toggle('active');
+        });
+
+        // Environment presets
+        document.querySelectorAll('[id^="env"]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('[id^="env"]').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+
+                const env = e.target.id;
+                if (env === 'envStudio') {
+                    scene.background = new THREE.Color(0x2a2a2a);
+                    setupStudioLighting();
+                } else if (env === 'envOutdoor') {
+                    scene.background = new THREE.Color(0x87CEEB);
+                    setupStudioLighting();
+                } else if (env === 'envNight') {
+                    scene.background = new THREE.Color(0x000510);
+                    setupStudioLighting();
+                }
+            });
+        });
+
+        // FPS counter
+        let lastTime = performance.now();
+        let frames = 0;
+        function updateFPS() {
+            frames++;
+            const currentTime = performance.now();
+            if (currentTime >= lastTime + 1000) {
+                document.getElementById('fps').textContent = frames;
+                frames = 0;
+                lastTime = currentTime;
+            }
+        }
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (currentModel && autoRotateEnabled) {
+                currentModel.rotation.y += 0.01 * rotationSpeed;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+            updateFPS();
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Start
+        animate();
+
+        // Load default model on start
+        setTimeout(() => {
+            document.getElementById('loadDefault').click();
+        }, 500);
+    </script>
+</body>
+</html>

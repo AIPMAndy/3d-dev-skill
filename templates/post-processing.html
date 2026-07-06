@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post-Processing Effects - Bloom & DOF</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #000;
+        }
+        canvas {
+            display: block;
+        }
+        #controls {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            min-width: 250px;
+        }
+        #controls h3 {
+            margin-top: 0;
+            color: #00d4ff;
+        }
+        .control-group {
+            margin: 10px 0;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+        }
+        .control-group .value {
+            color: #00d4ff;
+            font-weight: bold;
+        }
+        button {
+            background: #00d4ff;
+            color: #000;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #00a8cc;
+        }
+    </style>
+</head>
+<body>
+    <div id="controls">
+        <h3>✨ Post-Processing</h3>
+
+        <div class="control-group">
+            <label>
+                Bloom Strength: <span class="value" id="bloomValue">1.5</span>
+            </label>
+            <input type="range" id="bloomStrength" min="0" max="3" step="0.1" value="1.5">
+        </div>
+
+        <div class="control-group">
+            <label>
+                Bloom Threshold: <span class="value" id="thresholdValue">0.85</span>
+            </label>
+            <input type="range" id="bloomThreshold" min="0" max="1" step="0.05" value="0.85">
+        </div>
+
+        <div class="control-group">
+            <label>
+                Bloom Radius: <span class="value" id="radiusValue">0.5</span>
+            </label>
+            <input type="range" id="bloomRadius" min="0" max="1" step="0.05" value="0.5">
+        </div>
+
+        <button id="toggleRotation">Pause Rotation</button>
+        <button id="randomColors">Random Colors</button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // Scene setup
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x000000);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 15;
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.toneMapping = THREE.ReinhardToneMapping;
+        document.body.appendChild(renderer.domElement);
+
+        // Controls
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        // Post-processing
+        const composer = new THREE.EffectComposer(renderer);
+        const renderPass = new THREE.RenderPass(scene, camera);
+        composer.addPass(renderPass);
+
+        const bloomPass = new THREE.UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth, window.innerHeight),
+            1.5,  // strength
+            0.4,  // radius
+            0.85  // threshold
+        );
+        composer.addPass(bloomPass);
+
+        // Create glowing objects
+        const objects = [];
+
+        // Central sphere with emissive material
+        const centerGeometry = new THREE.SphereGeometry(2, 32, 32);
+        const centerMaterial = new THREE.MeshStandardMaterial({
+            color: 0x00ffff,
+            emissive: 0x00ffff,
+            emissiveIntensity: 2,
+            metalness: 0.5,
+            roughness: 0.2
+        });
+        const centerSphere = new THREE.Mesh(centerGeometry, centerMaterial);
+        scene.add(centerSphere);
+        objects.push({ mesh: centerSphere, speed: 0.5, axis: 'y' });
+
+        // Orbiting spheres
+        const orbitRadius = 6;
+        const orbitCount = 8;
+        const colors = [
+            0xff0080, 0x00ff80, 0x8000ff, 0xff8000,
+            0x0080ff, 0xff0040, 0x40ff00, 0x0040ff
+        ];
+
+        for (let i = 0; i < orbitCount; i++) {
+            const angle = (i / orbitCount) * Math.PI * 2;
+            const x = Math.cos(angle) * orbitRadius;
+            const z = Math.sin(angle) * orbitRadius;
+
+            const geometry = new THREE.SphereGeometry(0.5, 16, 16);
+            const material = new THREE.MeshStandardMaterial({
+                color: colors[i],
+                emissive: colors[i],
+                emissiveIntensity: 1.5,
+                metalness: 0.8,
+                roughness: 0.2
+            });
+            const sphere = new THREE.Mesh(geometry, material);
+            sphere.position.set(x, 0, z);
+            scene.add(sphere);
+
+            objects.push({
+                mesh: sphere,
+                angle: angle,
+                orbitRadius: orbitRadius,
+                speed: 1,
+                axis: 'orbit'
+            });
+        }
+
+        // Torus rings
+        const torusCount = 3;
+        for (let i = 0; i < torusCount; i++) {
+            const geometry = new THREE.TorusGeometry(4 + i * 1.5, 0.2, 16, 100);
+            const material = new THREE.MeshStandardMaterial({
+                color: 0xff00ff,
+                emissive: 0xff00ff,
+                emissiveIntensity: 1,
+                metalness: 0.9,
+                roughness: 0.1,
+                wireframe: true
+            });
+            const torus = new THREE.Mesh(geometry, material);
+            torus.rotation.x = Math.PI / 2 + (i * 0.3);
+            torus.rotation.y = i * 0.5;
+            scene.add(torus);
+
+            objects.push({
+                mesh: torus,
+                speed: 0.3 + i * 0.1,
+                axis: 'xyz'
+            });
+        }
+
+        // Lighting (subtle, objects are mainly emissive)
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.1);
+        scene.add(ambientLight);
+
+        const pointLight = new THREE.PointLight(0xffffff, 0.5);
+        pointLight.position.set(0, 0, 0);
+        scene.add(pointLight);
+
+        // Control UI
+        let rotationEnabled = true;
+
+        document.getElementById('bloomStrength').addEventListener('input', (e) => {
+            bloomPass.strength = parseFloat(e.target.value);
+            document.getElementById('bloomValue').textContent = e.target.value;
+        });
+
+        document.getElementById('bloomThreshold').addEventListener('input', (e) => {
+            bloomPass.threshold = parseFloat(e.target.value);
+            document.getElementById('thresholdValue').textContent = e.target.value;
+        });
+
+        document.getElementById('bloomRadius').addEventListener('input', (e) => {
+            bloomPass.radius = parseFloat(e.target.value);
+            document.getElementById('radiusValue').textContent = e.target.value;
+        });
+
+        document.getElementById('toggleRotation').addEventListener('click', (e) => {
+            rotationEnabled = !rotationEnabled;
+            e.target.textContent = rotationEnabled ? 'Pause Rotation' : 'Resume Rotation';
+        });
+
+        document.getElementById('randomColors').addEventListener('click', () => {
+            objects.forEach(obj => {
+                if (obj.mesh.material.emissive) {
+                    const newColor = new THREE.Color(Math.random(), Math.random(), Math.random());
+                    obj.mesh.material.color.copy(newColor);
+                    obj.mesh.material.emissive.copy(newColor);
+                }
+            });
+        });
+
+        // Animation
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (rotationEnabled) {
+                const time = Date.now() * 0.001;
+
+                objects.forEach(obj => {
+                    if (obj.axis === 'orbit') {
+                        obj.angle += 0.01 * obj.speed;
+                        obj.mesh.position.x = Math.cos(obj.angle) * obj.orbitRadius;
+                        obj.mesh.position.z = Math.sin(obj.angle) * obj.orbitRadius;
+                        obj.mesh.position.y = Math.sin(obj.angle * 2) * 1.5;
+                    } else if (obj.axis === 'y') {
+                        obj.mesh.rotation.y += 0.01 * obj.speed;
+                    } else if (obj.axis === 'xyz') {
+                        obj.mesh.rotation.x += 0.005 * obj.speed;
+                        obj.mesh.rotation.y += 0.007 * obj.speed;
+                        obj.mesh.rotation.z += 0.003 * obj.speed;
+                    }
+                });
+
+                // Pulse center sphere
+                centerSphere.scale.setScalar(1 + Math.sin(time * 2) * 0.1);
+            }
+
+            controls.update();
+            composer.render();
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Start animation
+        animate();
+    </script>
+</body>
+</html>
