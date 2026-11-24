@@ -111,7 +111,7 @@ AI 生：完整的 HTML + Three.js 代码，可直接运行
 </tr>
 </table>
 
-> 📺 **[观看完整演示视频](https://example.com/demo)** | 🎮 **[在线试玩所有示例](https://example.com/playground)**
+> **[查看可运行的 Three.js 示例](./templates/)**。仓库包含粒子、物理模拟、着色器与 GLTF 查看器的 HTML 示例。
 
 ---
 
@@ -344,7 +344,6 @@ MIT License - 详见 [LICENSE](./LICENSE)
 - 🐛 **问题反馈**：[GitHub Issues](https://github.com/AIPMAndy/3d-dev-skill/issues)
 - 💭 **功能建议**：[GitHub Discussions](https://github.com/AIPMAndy/3d-dev-skill/discussions)
 - 🐦 **Twitter**：[@aipmAndy](https://twitter.com/aipmAndy)
-- 📧 **邮件**：[联系作者](mailto:your-email@example.com)
 
 ---
 
