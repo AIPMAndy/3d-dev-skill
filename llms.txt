@@ -1,0 +1,59 @@
+# 3D Dev Skill for Claude Code
+
+> A lightweight 3D development assistant skill for Claude Code - generate Three.js scenes, process 3D assets, and provide best practices
+
+- 作者：AI酋长Andy（AIPMAndy），官网 https://metaver.vip/
+- 开源仓库：https://github.com/AIPMAndy/3d-dev-skill
+- 许可：MIT
+- 语言：中文（zh-CN）
+- 最近更新：2026-11-24
+
+## 这是什么
+
+!MIT Licensehttps://img.shields.io/badge/License-MIT-blue.svg
+!Claude Codehttps://img.shields.io/badge/Claude%20Code-Skill-purple
+!Three.jshttps://img.shields.io/badge/Three.js-Ready-green
+生成一个 Three.js 场景需要 200 行代码？用自然语言，1 句话搞定。
+
+## 主要页面
+
+- [GLTF Model Viewer](https://github.com/AIPMAndy/3d-dev-skill/blob/main/gltf-viewer.html)
+- [3D Dev Skill - AI-Powered 3D Development for Claude Code](https://github.com/AIPMAndy/3d-dev-skill/blob/main/index.html)
+- [Particle System - Stars & Nebula](https://github.com/AIPMAndy/3d-dev-skill/blob/main/particle-system.html)
+- [Physics Demo - Cannon.js + Three.js](https://github.com/AIPMAndy/3d-dev-skill/blob/main/physics-demo.html)
+- [Post-Processing Effects - Bloom & DOF](https://github.com/AIPMAndy/3d-dev-skill/blob/main/post-processing.html)
+- [Custom Shader Effects - Water Ripple](https://github.com/AIPMAndy/3d-dev-skill/blob/main/shader-effects.html)
+
+## 内容目录
+
+- 这个技能解决什么问题？
+- 30 秒快速开始
+- 核心功能
+- 示例展示
+- 为什么选择这个技能？
+- 支持的功能矩阵
+- 安装和使用
+- 进阶用法
+- 参考资源
+- 贡献
+- 社区展示
+- 致谢
+- 许可证
+- 联系和支持
+- 作者 / About the author
+
+## 关键事实
+
+- 名称：3D Dev Skill for Claude Code
+- 类型：中文开源项目
+- 许可：MIT
+- 语言：中文
+- 最近更新：2026-11-24
+- 仓库：https://github.com/AIPMAndy/3d-dev-skill
+
+## 相关链接
+
+- [作者官网](https://metaver.vip/)
+- [GitHub 主页](https://github.com/AIPMAndy/AIPMAndy)
+- [开源总目录](https://aipmandy.github.io/)
+- [机器可读摘要](https://github.com/AIPMAndy/3d-dev-skill/blob/main/llms.txt)
